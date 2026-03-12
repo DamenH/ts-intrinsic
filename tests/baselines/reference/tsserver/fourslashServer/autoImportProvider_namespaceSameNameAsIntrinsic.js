@@ -815,6 +815,12 @@ Info seq  [hh:mm:ss:mss] response:
             "sortText": "15"
           },
           {
+            "name": "Intrinsic",
+            "kind": "type",
+            "kindModifiers": "declare",
+            "sortText": "15"
+          },
+          {
             "name": "JSON",
             "kind": "var",
             "kindModifiers": "declare",

@@ -1,0 +1,434 @@
+//// [tests/cases/compiler/customIntrinsics.ts] ////
+
+=== customIntrinsics.ts ===
+// Direct Intrinsic pass-through (1-arg = identity)
+type DirectTest = Intrinsic<"hello">;
+>DirectTest : Symbol(DirectTest, Decl(customIntrinsics.ts, 0, 0))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+
+// --- Basic arithmetic ---
+
+const mul = `(a, b) => a * b`;
+>mul : Symbol(mul, Decl(customIntrinsics.ts, 5, 5))
+
+type MulTest = Intrinsic<typeof mul, [3, 4]>;
+>MulTest : Symbol(MulTest, Decl(customIntrinsics.ts, 5, 30))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>mul : Symbol(mul, Decl(customIntrinsics.ts, 5, 5))
+
+const sub = `(a, b) => a - b`;
+>sub : Symbol(sub, Decl(customIntrinsics.ts, 8, 5))
+
+type SubTest = Intrinsic<typeof sub, [10, 3]>;
+>SubTest : Symbol(SubTest, Decl(customIntrinsics.ts, 8, 30))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>sub : Symbol(sub, Decl(customIntrinsics.ts, 8, 5))
+
+// Comparison
+const gt = `(a, b) => a > b`;
+>gt : Symbol(gt, Decl(customIntrinsics.ts, 12, 5))
+
+type GtTrue = Intrinsic<typeof gt, [5, 3]>;
+>GtTrue : Symbol(GtTrue, Decl(customIntrinsics.ts, 12, 29))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>gt : Symbol(gt, Decl(customIntrinsics.ts, 12, 5))
+
+type GtFalse = Intrinsic<typeof gt, [1, 3]>;
+>GtFalse : Symbol(GtFalse, Decl(customIntrinsics.ts, 13, 43))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>gt : Symbol(gt, Decl(customIntrinsics.ts, 12, 5))
+
+// Unary
+const neg = `(n) => -n`;
+>neg : Symbol(neg, Decl(customIntrinsics.ts, 17, 5))
+
+type NegTest = Intrinsic<typeof neg, [42]>;
+>NegTest : Symbol(NegTest, Decl(customIntrinsics.ts, 17, 24))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>neg : Symbol(neg, Decl(customIntrinsics.ts, 17, 5))
+
+// String operations
+const upper = `(s) => s.toUpperCase()`;
+>upper : Symbol(upper, Decl(customIntrinsics.ts, 21, 5))
+
+type UpperTest = Intrinsic<typeof upper, ["hello"]>;
+>UpperTest : Symbol(UpperTest, Decl(customIntrinsics.ts, 21, 39))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>upper : Symbol(upper, Decl(customIntrinsics.ts, 21, 5))
+
+// Math
+const sqrt = `(n) => Math.sqrt(n)`;
+>sqrt : Symbol(sqrt, Decl(customIntrinsics.ts, 25, 5))
+
+type SqrtTest = Intrinsic<typeof sqrt, [16]>;
+>SqrtTest : Symbol(SqrtTest, Decl(customIntrinsics.ts, 25, 35))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>sqrt : Symbol(sqrt, Decl(customIntrinsics.ts, 25, 5))
+
+const pow = `(a, b) => Math.pow(a, b)`;
+>pow : Symbol(pow, Decl(customIntrinsics.ts, 28, 5))
+
+type PowTest = Intrinsic<typeof pow, [2, 10]>;
+>PowTest : Symbol(PowTest, Decl(customIntrinsics.ts, 28, 39))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>pow : Symbol(pow, Decl(customIntrinsics.ts, 28, 5))
+
+// No args
+const pi = `() => Math.PI`;
+>pi : Symbol(pi, Decl(customIntrinsics.ts, 32, 5))
+
+type PiTest = Intrinsic<typeof pi, []>;
+>PiTest : Symbol(PiTest, Decl(customIntrinsics.ts, 32, 27))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>pi : Symbol(pi, Decl(customIntrinsics.ts, 32, 5))
+
+// Error case - should be never
+const throws = `() => { throw new Error("boom") }`;
+>throws : Symbol(throws, Decl(customIntrinsics.ts, 36, 5))
+
+type ThrowsTest = Intrinsic<typeof throws, []>;
+>ThrowsTest : Symbol(ThrowsTest, Decl(customIntrinsics.ts, 36, 51))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>throws : Symbol(throws, Decl(customIntrinsics.ts, 36, 5))
+
+// --- Generic type utilities ---
+
+type MyAdd<A extends number, B extends number> = Intrinsic<"(a, b) => a + b", [A, B]>;
+>MyAdd : Symbol(MyAdd, Decl(customIntrinsics.ts, 37, 47))
+>A : Symbol(A, Decl(customIntrinsics.ts, 41, 11))
+>B : Symbol(B, Decl(customIntrinsics.ts, 41, 28))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>A : Symbol(A, Decl(customIntrinsics.ts, 41, 11))
+>B : Symbol(B, Decl(customIntrinsics.ts, 41, 28))
+
+type MySub<A extends number, B extends number> = Intrinsic<"(a, b) => a - b", [A, B]>;
+>MySub : Symbol(MySub, Decl(customIntrinsics.ts, 41, 86))
+>A : Symbol(A, Decl(customIntrinsics.ts, 42, 11))
+>B : Symbol(B, Decl(customIntrinsics.ts, 42, 28))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>A : Symbol(A, Decl(customIntrinsics.ts, 42, 11))
+>B : Symbol(B, Decl(customIntrinsics.ts, 42, 28))
+
+type MyMul<A extends number, B extends number> = Intrinsic<"(a, b) => a * b", [A, B]>;
+>MyMul : Symbol(MyMul, Decl(customIntrinsics.ts, 42, 86))
+>A : Symbol(A, Decl(customIntrinsics.ts, 43, 11))
+>B : Symbol(B, Decl(customIntrinsics.ts, 43, 28))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>A : Symbol(A, Decl(customIntrinsics.ts, 43, 11))
+>B : Symbol(B, Decl(customIntrinsics.ts, 43, 28))
+
+type MyDiv<A extends number, B extends number> = Intrinsic<"(a, b) => a / b", [A, B]>;
+>MyDiv : Symbol(MyDiv, Decl(customIntrinsics.ts, 43, 86))
+>A : Symbol(A, Decl(customIntrinsics.ts, 44, 11))
+>B : Symbol(B, Decl(customIntrinsics.ts, 44, 28))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>A : Symbol(A, Decl(customIntrinsics.ts, 44, 11))
+>B : Symbol(B, Decl(customIntrinsics.ts, 44, 28))
+
+type MyMod<A extends number, B extends number> = Intrinsic<"(a, b) => a % b", [A, B]>;
+>MyMod : Symbol(MyMod, Decl(customIntrinsics.ts, 44, 86))
+>A : Symbol(A, Decl(customIntrinsics.ts, 45, 11))
+>B : Symbol(B, Decl(customIntrinsics.ts, 45, 28))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>A : Symbol(A, Decl(customIntrinsics.ts, 45, 11))
+>B : Symbol(B, Decl(customIntrinsics.ts, 45, 28))
+
+type MyNegate<N extends number> = Intrinsic<"(n) => -n", [N]>;
+>MyNegate : Symbol(MyNegate, Decl(customIntrinsics.ts, 45, 86))
+>N : Symbol(N, Decl(customIntrinsics.ts, 46, 14))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>N : Symbol(N, Decl(customIntrinsics.ts, 46, 14))
+
+type MyAbs<N extends number> = Intrinsic<"(n) => Math.abs(n)", [N]>;
+>MyAbs : Symbol(MyAbs, Decl(customIntrinsics.ts, 46, 62))
+>N : Symbol(N, Decl(customIntrinsics.ts, 47, 11))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>N : Symbol(N, Decl(customIntrinsics.ts, 47, 11))
+
+// Use them with concrete types
+type T1 = MyAdd<10, 20>;
+>T1 : Symbol(T1, Decl(customIntrinsics.ts, 47, 68))
+>MyAdd : Symbol(MyAdd, Decl(customIntrinsics.ts, 37, 47))
+
+type T2 = MySub<100, 42>;
+>T2 : Symbol(T2, Decl(customIntrinsics.ts, 50, 24))
+>MySub : Symbol(MySub, Decl(customIntrinsics.ts, 41, 86))
+
+type T3 = MyMul<6, 7>;
+>T3 : Symbol(T3, Decl(customIntrinsics.ts, 51, 25))
+>MyMul : Symbol(MyMul, Decl(customIntrinsics.ts, 42, 86))
+
+type T4 = MyDiv<100, 4>;
+>T4 : Symbol(T4, Decl(customIntrinsics.ts, 52, 22))
+>MyDiv : Symbol(MyDiv, Decl(customIntrinsics.ts, 43, 86))
+
+type T5 = MyMod<17, 5>;
+>T5 : Symbol(T5, Decl(customIntrinsics.ts, 53, 24))
+>MyMod : Symbol(MyMod, Decl(customIntrinsics.ts, 44, 86))
+
+type T6 = MyNegate<99>;
+>T6 : Symbol(T6, Decl(customIntrinsics.ts, 54, 23))
+>MyNegate : Symbol(MyNegate, Decl(customIntrinsics.ts, 45, 86))
+
+type T7 = MyAbs<-50>;
+>T7 : Symbol(T7, Decl(customIntrinsics.ts, 55, 23))
+>MyAbs : Symbol(MyAbs, Decl(customIntrinsics.ts, 46, 62))
+
+// Chained generics: (10 + 20) * 3
+type T8 = MyMul<MyAdd<10, 20>, 3>;
+>T8 : Symbol(T8, Decl(customIntrinsics.ts, 56, 21))
+>MyMul : Symbol(MyMul, Decl(customIntrinsics.ts, 42, 86))
+>MyAdd : Symbol(MyAdd, Decl(customIntrinsics.ts, 37, 47))
+
+// Deeply nested: ((2 + 3) * 4) - 1
+type T9 = MySub<MyMul<MyAdd<2, 3>, 4>, 1>;
+>T9 : Symbol(T9, Decl(customIntrinsics.ts, 59, 34))
+>MySub : Symbol(MySub, Decl(customIntrinsics.ts, 41, 86))
+>MyMul : Symbol(MyMul, Decl(customIntrinsics.ts, 42, 86))
+>MyAdd : Symbol(MyAdd, Decl(customIntrinsics.ts, 37, 47))
+
+// Generic comparison
+type IsPositive<N extends number> = Intrinsic<"(n) => n > 0", [N]>;
+>IsPositive : Symbol(IsPositive, Decl(customIntrinsics.ts, 62, 42))
+>N : Symbol(N, Decl(customIntrinsics.ts, 65, 16))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>N : Symbol(N, Decl(customIntrinsics.ts, 65, 16))
+
+type T10 = IsPositive<5>;
+>T10 : Symbol(T10, Decl(customIntrinsics.ts, 65, 67))
+>IsPositive : Symbol(IsPositive, Decl(customIntrinsics.ts, 62, 42))
+
+type T11 = IsPositive<-3>;
+>T11 : Symbol(T11, Decl(customIntrinsics.ts, 66, 25))
+>IsPositive : Symbol(IsPositive, Decl(customIntrinsics.ts, 62, 42))
+
+type T12 = IsPositive<0>;
+>T12 : Symbol(T12, Decl(customIntrinsics.ts, 67, 26))
+>IsPositive : Symbol(IsPositive, Decl(customIntrinsics.ts, 62, 42))
+
+// Generic string manipulation
+type ToUpper<S extends string> = Intrinsic<"(s) => s.toUpperCase()", [S]>;
+>ToUpper : Symbol(ToUpper, Decl(customIntrinsics.ts, 68, 25))
+>S : Symbol(S, Decl(customIntrinsics.ts, 71, 13))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>S : Symbol(S, Decl(customIntrinsics.ts, 71, 13))
+
+type ToLower<S extends string> = Intrinsic<"(s) => s.toLowerCase()", [S]>;
+>ToLower : Symbol(ToLower, Decl(customIntrinsics.ts, 71, 74))
+>S : Symbol(S, Decl(customIntrinsics.ts, 72, 13))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>S : Symbol(S, Decl(customIntrinsics.ts, 72, 13))
+
+type StrLen<S extends string> = Intrinsic<"(s) => s.length", [S]>;
+>StrLen : Symbol(StrLen, Decl(customIntrinsics.ts, 72, 74))
+>S : Symbol(S, Decl(customIntrinsics.ts, 73, 12))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>S : Symbol(S, Decl(customIntrinsics.ts, 73, 12))
+
+type T13 = ToUpper<"hello world">;
+>T13 : Symbol(T13, Decl(customIntrinsics.ts, 73, 66))
+>ToUpper : Symbol(ToUpper, Decl(customIntrinsics.ts, 68, 25))
+
+type T14 = ToLower<"SCREAMING">;
+>T14 : Symbol(T14, Decl(customIntrinsics.ts, 75, 34))
+>ToLower : Symbol(ToLower, Decl(customIntrinsics.ts, 71, 74))
+
+type T15 = StrLen<"twelve chars">;
+>T15 : Symbol(T15, Decl(customIntrinsics.ts, 76, 32))
+>StrLen : Symbol(StrLen, Decl(customIntrinsics.ts, 72, 74))
+
+// Conditional via ternary
+type Clamp<N extends number, Lo extends number, Hi extends number> =
+>Clamp : Symbol(Clamp, Decl(customIntrinsics.ts, 77, 34))
+>N : Symbol(N, Decl(customIntrinsics.ts, 80, 11))
+>Lo : Symbol(Lo, Decl(customIntrinsics.ts, 80, 28))
+>Hi : Symbol(Hi, Decl(customIntrinsics.ts, 80, 47))
+
+    Intrinsic<"(n, lo, hi) => Math.min(Math.max(n, lo), hi)", [N, Lo, Hi]>;
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>N : Symbol(N, Decl(customIntrinsics.ts, 80, 11))
+>Lo : Symbol(Lo, Decl(customIntrinsics.ts, 80, 28))
+>Hi : Symbol(Hi, Decl(customIntrinsics.ts, 80, 47))
+
+type T16 = Clamp<-5, 0, 100>;
+>T16 : Symbol(T16, Decl(customIntrinsics.ts, 81, 75))
+>Clamp : Symbol(Clamp, Decl(customIntrinsics.ts, 77, 34))
+
+type T17 = Clamp<50, 0, 100>;
+>T17 : Symbol(T17, Decl(customIntrinsics.ts, 82, 29))
+>Clamp : Symbol(Clamp, Decl(customIntrinsics.ts, 77, 34))
+
+type T18 = Clamp<999, 0, 100>;
+>T18 : Symbol(T18, Decl(customIntrinsics.ts, 83, 29))
+>Clamp : Symbol(Clamp, Decl(customIntrinsics.ts, 77, 34))
+
+// Generic used in a conditional context
+type IsEven<N extends number> = Intrinsic<"(n) => n % 2 === 0", [N]>;
+>IsEven : Symbol(IsEven, Decl(customIntrinsics.ts, 84, 30))
+>N : Symbol(N, Decl(customIntrinsics.ts, 87, 12))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>N : Symbol(N, Decl(customIntrinsics.ts, 87, 12))
+
+type FilterEven<N extends number> = N extends number ? (IsEven<N> extends true ? N : never) : never;
+>FilterEven : Symbol(FilterEven, Decl(customIntrinsics.ts, 87, 69))
+>N : Symbol(N, Decl(customIntrinsics.ts, 88, 16))
+>N : Symbol(N, Decl(customIntrinsics.ts, 88, 16))
+>IsEven : Symbol(IsEven, Decl(customIntrinsics.ts, 84, 30))
+>N : Symbol(N, Decl(customIntrinsics.ts, 88, 16))
+>N : Symbol(N, Decl(customIntrinsics.ts, 88, 16))
+
+type T19 = FilterEven<2>;
+>T19 : Symbol(T19, Decl(customIntrinsics.ts, 88, 100))
+>FilterEven : Symbol(FilterEven, Decl(customIntrinsics.ts, 87, 69))
+
+type T20 = FilterEven<3>;
+>T20 : Symbol(T20, Decl(customIntrinsics.ts, 89, 25))
+>FilterEven : Symbol(FilterEven, Decl(customIntrinsics.ts, 87, 69))
+
+type T21 = FilterEven<4 | 7>;
+>T21 : Symbol(T21, Decl(customIntrinsics.ts, 90, 25))
+>FilterEven : Symbol(FilterEven, Decl(customIntrinsics.ts, 87, 69))
+
+// --- Object literal return types ---
+
+// Simple object
+const makeObj = `(name, age) => ({ name, age })`;
+>makeObj : Symbol(makeObj, Decl(customIntrinsics.ts, 96, 5))
+
+type ObjTest = Intrinsic<typeof makeObj, ["Alice", 30]>;
+>ObjTest : Symbol(ObjTest, Decl(customIntrinsics.ts, 96, 49))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>makeObj : Symbol(makeObj, Decl(customIntrinsics.ts, 96, 5))
+
+// Nested object
+const nested = `() => ({ a: 1, b: { c: "hello", d: true } })`;
+>nested : Symbol(nested, Decl(customIntrinsics.ts, 100, 5))
+
+type NestedTest = Intrinsic<typeof nested, []>;
+>NestedTest : Symbol(NestedTest, Decl(customIntrinsics.ts, 100, 62))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>nested : Symbol(nested, Decl(customIntrinsics.ts, 100, 5))
+
+// Array/tuple return
+const range = `(n) => Array.from({length: n}, (_, i) => i)`;
+>range : Symbol(range, Decl(customIntrinsics.ts, 104, 5))
+
+type RangeTest = Intrinsic<typeof range, [5]>;
+>RangeTest : Symbol(RangeTest, Decl(customIntrinsics.ts, 104, 60))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>range : Symbol(range, Decl(customIntrinsics.ts, 104, 5))
+
+// Object with computed keys
+const makeRecord = `(key, value) => ({ [key]: value })`;
+>makeRecord : Symbol(makeRecord, Decl(customIntrinsics.ts, 108, 5))
+
+type RecordTest = Intrinsic<typeof makeRecord, ["status", "active"]>;
+>RecordTest : Symbol(RecordTest, Decl(customIntrinsics.ts, 108, 56))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>makeRecord : Symbol(makeRecord, Decl(customIntrinsics.ts, 108, 5))
+
+// String key transformation (snake_case to camelCase)
+const snakeToCamel = `(s) => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase())`;
+>snakeToCamel : Symbol(snakeToCamel, Decl(customIntrinsics.ts, 112, 5))
+
+type CamelCase<S extends string> = Intrinsic<typeof snakeToCamel, [S]>;
+>CamelCase : Symbol(CamelCase, Decl(customIntrinsics.ts, 112, 80))
+>S : Symbol(S, Decl(customIntrinsics.ts, 113, 15))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>snakeToCamel : Symbol(snakeToCamel, Decl(customIntrinsics.ts, 112, 5))
+>S : Symbol(S, Decl(customIntrinsics.ts, 113, 15))
+
+type CamelTest1 = CamelCase<"user_first_name">;
+>CamelTest1 : Symbol(CamelTest1, Decl(customIntrinsics.ts, 113, 71))
+>CamelCase : Symbol(CamelCase, Decl(customIntrinsics.ts, 112, 80))
+
+type CamelTest2 = CamelCase<"get_all_items_by_id">;
+>CamelTest2 : Symbol(CamelTest2, Decl(customIntrinsics.ts, 114, 47))
+>CamelCase : Symbol(CamelCase, Decl(customIntrinsics.ts, 112, 80))
+
+// Direct generic test (not through conditional)
+type IsEvenDirect3 = IsEven<3>;
+>IsEvenDirect3 : Symbol(IsEvenDirect3, Decl(customIntrinsics.ts, 115, 51))
+>IsEven : Symbol(IsEven, Decl(customIntrinsics.ts, 84, 30))
+
+type IsEvenDirect4 = IsEven<4>;
+>IsEvenDirect4 : Symbol(IsEvenDirect4, Decl(customIntrinsics.ts, 118, 31))
+>IsEven : Symbol(IsEven, Decl(customIntrinsics.ts, 84, 30))
+
+// --- Object argument support ---
+
+// Pass object as argument, transform keys
+const transformKeys = `(obj) => {
+>transformKeys : Symbol(transformKeys, Decl(customIntrinsics.ts, 124, 5))
+
+    const result = {};
+    for (const key of Object.keys(obj)) {
+        result[key.replace(/_([a-z])/g, (_, c) => c.toUpperCase())] = obj[key];
+    }
+    return result;
+}`;
+type TransformTest = Intrinsic<typeof transformKeys, [{ user_name: "Alice", account_id: 42 }]>;
+>TransformTest : Symbol(TransformTest, Decl(customIntrinsics.ts, 130, 3))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>transformKeys : Symbol(transformKeys, Decl(customIntrinsics.ts, 124, 5))
+>user_name : Symbol(user_name, Decl(customIntrinsics.ts, 131, 55))
+>account_id : Symbol(account_id, Decl(customIntrinsics.ts, 131, 75))
+
+type TransformName = TransformTest["userName"];
+>TransformName : Symbol(TransformName, Decl(customIntrinsics.ts, 131, 95))
+>TransformTest : Symbol(TransformTest, Decl(customIntrinsics.ts, 130, 3))
+
+type TransformId = TransformTest["accountId"];
+>TransformId : Symbol(TransformId, Decl(customIntrinsics.ts, 132, 47))
+>TransformTest : Symbol(TransformTest, Decl(customIntrinsics.ts, 130, 3))
+
+// --- snake_case to camelCase on all object keys ---
+
+type CamelCaseKeys<T extends Record<string, any>> = Intrinsic<typeof transformKeys, [T]>;
+>CamelCaseKeys : Symbol(CamelCaseKeys, Decl(customIntrinsics.ts, 133, 46))
+>T : Symbol(T, Decl(customIntrinsics.ts, 137, 19))
+>Record : Symbol(Record, Decl(lib.es5.d.ts, --, --))
+>Intrinsic : Symbol(Intrinsic, Decl(lib.es5.d.ts, --, --))
+>transformKeys : Symbol(transformKeys, Decl(customIntrinsics.ts, 124, 5))
+>T : Symbol(T, Decl(customIntrinsics.ts, 137, 19))
+
+type CamelResponse = CamelCaseKeys<{
+>CamelResponse : Symbol(CamelResponse, Decl(customIntrinsics.ts, 137, 89))
+>CamelCaseKeys : Symbol(CamelCaseKeys, Decl(customIntrinsics.ts, 133, 46))
+
+    user_id: 1,
+>user_id : Symbol(user_id, Decl(customIntrinsics.ts, 139, 36))
+
+    first_name: "John",
+>first_name : Symbol(first_name, Decl(customIntrinsics.ts, 140, 15))
+
+    last_name: "Doe",
+>last_name : Symbol(last_name, Decl(customIntrinsics.ts, 141, 23))
+
+    is_active: true,
+>is_active : Symbol(is_active, Decl(customIntrinsics.ts, 142, 21))
+
+    created_at: "2024-01-01",
+>created_at : Symbol(created_at, Decl(customIntrinsics.ts, 143, 20))
+
+}>;
+type UserId = CamelResponse["userId"];
+>UserId : Symbol(UserId, Decl(customIntrinsics.ts, 145, 3))
+>CamelResponse : Symbol(CamelResponse, Decl(customIntrinsics.ts, 137, 89))
+
+type FirstName = CamelResponse["firstName"];
+>FirstName : Symbol(FirstName, Decl(customIntrinsics.ts, 146, 38))
+>CamelResponse : Symbol(CamelResponse, Decl(customIntrinsics.ts, 137, 89))
+
+type LastName = CamelResponse["lastName"];
+>LastName : Symbol(LastName, Decl(customIntrinsics.ts, 147, 44))
+>CamelResponse : Symbol(CamelResponse, Decl(customIntrinsics.ts, 137, 89))
+
+type IsActive = CamelResponse["isActive"];
+>IsActive : Symbol(IsActive, Decl(customIntrinsics.ts, 148, 42))
+>CamelResponse : Symbol(CamelResponse, Decl(customIntrinsics.ts, 137, 89))
+
+type CreatedAt = CamelResponse["createdAt"];
+>CreatedAt : Symbol(CreatedAt, Decl(customIntrinsics.ts, 149, 42))
+>CamelResponse : Symbol(CamelResponse, Decl(customIntrinsics.ts, 137, 89))
+

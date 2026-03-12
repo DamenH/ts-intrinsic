@@ -1656,6 +1656,8 @@ type Capitalize<S extends string> = intrinsic;
  */
 type Uncapitalize<S extends string> = intrinsic;
 
+type Intrinsic<Fun extends string, Args extends any[] = []> = intrinsic;
+
 /**
  * Marker for non-inference type position
  */

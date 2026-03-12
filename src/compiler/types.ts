@@ -6361,8 +6361,7 @@ export const enum TypeFlags {
     Reserved1       = 1 << 29,  // Used by union/intersection type construction
     /** @internal */
     Reserved2       = 1 << 30,  // Used by union/intersection type construction
-    /** @internal */
-    Reserved3       = 1 << 31,
+    DeferredIntrinsic = 1 << 31,  // Deferred custom intrinsic evaluation
     /** @internal */
     AnyOrUnknown = Any | Unknown,
     /** @internal */
@@ -6395,7 +6394,7 @@ export const enum TypeFlags {
     StructuredType = Object | Union | Intersection,
     TypeVariable = TypeParameter | IndexedAccess,
     InstantiableNonPrimitive = TypeVariable | Conditional | Substitution,
-    InstantiablePrimitive = Index | TemplateLiteral | StringMapping,
+    InstantiablePrimitive = Index | TemplateLiteral | StringMapping | DeferredIntrinsic,
     Instantiable = InstantiableNonPrimitive | InstantiablePrimitive,
     StructuredOrInstantiable = StructuredType | Instantiable,
     /** @internal */
@@ -6963,6 +6962,11 @@ export interface TemplateLiteralType extends InstantiableType {
 export interface StringMappingType extends InstantiableType {
     symbol: Symbol;
     type: Type;
+}
+
+export interface DeferredIntrinsicType extends InstantiableType {
+    symbol: Symbol;
+    types: [Type] | [Type, Type];
 }
 
 // Type parameter substitution (TypeFlags.Substitution)

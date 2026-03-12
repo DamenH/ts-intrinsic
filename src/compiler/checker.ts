@@ -48,6 +48,7 @@ import {
     Block,
     BooleanLiteral,
     BreakOrContinueStatement,
+    DeferredIntrinsicType,
     CallChain,
     CallExpression,
     CallLikeExpression,
@@ -1438,6 +1439,7 @@ const enum IntrinsicTypeKind {
     Capitalize,
     Uncapitalize,
     NoInfer,
+    Intrinsic,
 }
 
 const intrinsicTypeKinds: ReadonlyMap<string, IntrinsicTypeKind> = new Map(Object.entries({
@@ -1446,6 +1448,7 @@ const intrinsicTypeKinds: ReadonlyMap<string, IntrinsicTypeKind> = new Map(Objec
     Capitalize: IntrinsicTypeKind.Capitalize,
     Uncapitalize: IntrinsicTypeKind.Uncapitalize,
     NoInfer: IntrinsicTypeKind.NoInfer,
+    Intrinsic: IntrinsicTypeKind.Intrinsic,
 }));
 
 const SymbolLinks = class implements SymbolLinks {
@@ -2056,7 +2059,9 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
     var indexedAccessTypes = new Map<string, IndexedAccessType>();
     var templateLiteralTypes = new Map<string, TemplateLiteralType>();
     var stringMappingTypes = new Map<string, StringMappingType>();
+    var deferredIntrinsicTypes = new Map<string, DeferredIntrinsicType>();
     var substitutionTypes = new Map<string, SubstitutionType>();
+    var intrinsicResultCache = new Map<string, Type>();
     var subtypeReductionCache = new Map<string, Type[]>();
     var decoratorContextOverrideTypeCache = new Map<string, Type>();
     var cachedTypes = new Map<string, Type>();
@@ -7020,6 +7025,14 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
             if (type.flags & TypeFlags.StringMapping) {
                 const typeNode = typeToTypeNodeHelper((type as StringMappingType).type, context);
                 return symbolToTypeNode((type as StringMappingType).symbol, context, SymbolFlags.Type, [typeNode]);
+            }
+            if (type.flags & TypeFlags.DeferredIntrinsic) {
+                return symbolToTypeNode(
+                    (type as DeferredIntrinsicType).symbol,
+                    context,
+                    SymbolFlags.Type,
+                    (type as DeferredIntrinsicType).types.map(type => typeToTypeNodeHelper(type, context)),
+                );
             }
             if (type.flags & TypeFlags.IndexedAccess) {
                 const objectTypeNode = typeToTypeNodeHelper((type as IndexedAccessType).objectType, context);
@@ -15295,7 +15308,7 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
     }
 
     function getBaseConstraintOfType(type: Type): Type | undefined {
-        if (type.flags & (TypeFlags.InstantiableNonPrimitive | TypeFlags.UnionOrIntersection | TypeFlags.TemplateLiteral | TypeFlags.StringMapping) || isGenericTupleType(type)) {
+        if (type.flags & (TypeFlags.InstantiableNonPrimitive | TypeFlags.UnionOrIntersection | TypeFlags.TemplateLiteral | TypeFlags.StringMapping | TypeFlags.DeferredIntrinsic) || isGenericTupleType(type)) {
             const constraint = getResolvedBaseConstraint(type as InstantiableType | UnionOrIntersectionType);
             return constraint !== noConstraintType && constraint !== circularConstraintType ? constraint : undefined;
         }
@@ -15412,7 +15425,16 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
             }
             if (t.flags & TypeFlags.StringMapping) {
                 const constraint = getBaseConstraint((t as StringMappingType).type);
-                return constraint && constraint !== (t as StringMappingType).type ? getStringMappingType((t as StringMappingType).symbol, constraint) : stringType;
+                return constraint && constraint !== (t as StringMappingType).type ? getIntrinsicMappingType((t as StringMappingType).symbol, constraint) : stringType;
+            }
+            if (t.flags & TypeFlags.DeferredIntrinsic) {
+                const types = (t as DeferredIntrinsicType).types;
+                const constraints = mapDefined(types, getBaseConstraint);
+                return constraints.length === types.length
+                    ? constraints.length === 1
+                        ? getIntrinsicMappingType((t as DeferredIntrinsicType).symbol, constraints[0])
+                        : getIntrinsicMappingType2((t as DeferredIntrinsicType).symbol, constraints[0], constraints[1])
+                    : numberType;
             }
             if (t.flags & TypeFlags.IndexedAccess) {
                 if (isMappedTypeGenericIndexedAccess(t)) {
@@ -17026,10 +17048,13 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
 
     function getTypeAliasInstantiation(symbol: Symbol, typeArguments: readonly Type[] | undefined, aliasSymbol?: Symbol, aliasTypeArguments?: readonly Type[]): Type {
         const type = getDeclaredTypeOfSymbol(symbol);
-        if (type === intrinsicMarkerType) {
+        if (type === intrinsicMarkerType && typeArguments) {
             const typeKind = intrinsicTypeKinds.get(symbol.escapedName as string);
-            if (typeKind !== undefined && typeArguments && typeArguments.length === 1) {
-                return typeKind === IntrinsicTypeKind.NoInfer ? getNoInferType(typeArguments[0]) : getStringMappingType(symbol, typeArguments[0]);
+            if (typeKind !== undefined && typeArguments.length === 1) {
+                return typeKind === IntrinsicTypeKind.NoInfer ? getNoInferType(typeArguments[0]) : getIntrinsicMappingType(symbol, typeArguments[0]);
+            }
+            if (typeKind !== undefined && typeArguments.length === 2) {
+                return getIntrinsicMappingType2(symbol, typeArguments[0], typeArguments[1]);
             }
         }
         const links = getSymbolLinks(symbol);
@@ -19113,16 +19138,118 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
         return type;
     }
 
-    function getStringMappingType(symbol: Symbol, type: Type): Type {
-        return type.flags & (TypeFlags.Union | TypeFlags.Never) ? mapType(type, t => getStringMappingType(symbol, t)) :
+    function getIntrinsicMappingType(symbol: Symbol, type: Type): Type {
+        // Intrinsic<"..."> with 1 arg is identity (execution requires 2 args: function + args tuple)
+        if (intrinsicTypeKinds.get(symbol.escapedName as string) === IntrinsicTypeKind.Intrinsic) return type;
+        return type.flags & (TypeFlags.Union | TypeFlags.Never) ? mapType(type, t => getIntrinsicMappingType(symbol, t)) :
             type.flags & TypeFlags.StringLiteral ? getStringLiteralType(applyStringMapping(symbol, (type as StringLiteralType).value)) :
-            type.flags & TypeFlags.TemplateLiteral ? getTemplateLiteralType(...applyTemplateStringMapping(symbol, (type as TemplateLiteralType).texts, (type as TemplateLiteralType).types)) :
-            // Mapping<Mapping<T>> === Mapping<T>
-            type.flags & TypeFlags.StringMapping && symbol === type.symbol ? type :
-            type.flags & (TypeFlags.Any | TypeFlags.String | TypeFlags.StringMapping) || isGenericIndexType(type) ? getStringMappingTypeForGenericType(symbol, type) :
-            // This handles Mapping<`${number}`> and Mapping<`${bigint}`>
-            isPatternLiteralPlaceholderType(type) ? getStringMappingTypeForGenericType(symbol, getTemplateLiteralType(["", ""], [type])) :
-            type;
+                type.flags & TypeFlags.TemplateLiteral ? getTemplateLiteralType(...applyTemplateStringMapping(symbol, (type as TemplateLiteralType).texts, (type as TemplateLiteralType).types)) :
+                    // Mapping<Mapping<T>> === Mapping<T>
+                    type.flags & TypeFlags.StringMapping && symbol === type.symbol ? type :
+                        type.flags & TypeFlags.DeferredIntrinsic ? getDeferredIntrinsicType(symbol, [type]) :
+                            type.flags & (TypeFlags.Any | TypeFlags.String | TypeFlags.StringMapping) || isGenericIndexType(type) ? getStringMappingTypeForGenericType(symbol, type) :
+                                // This handles Mapping<`${number}`> and Mapping<`${bigint}`>
+                                isPatternLiteralPlaceholderType(type) ? getStringMappingTypeForGenericType(symbol, getTemplateLiteralType(["", ""], [type])) :
+                                    type;
+    }
+
+    function getIntrinsicMappingType2(symbol: Symbol, type1: Type, type2: Type): Type {
+        return applyCustomIntrinsic(symbol, type1, type2);
+    }
+
+    function typeToJsValue(type: Type): any {
+        if (type.flags & TypeFlags.StringLiteral) return (type as StringLiteralType).value;
+        if (type.flags & TypeFlags.NumberLiteral) return (type as NumberLiteralType).value;
+        if (type === trueType || type === regularTrueType) return true;
+        if (type === falseType || type === regularFalseType) return false;
+        if (type === nullType) return null;
+        if (type === undefinedType) return undefined;
+        if (isTupleType(type)) {
+            return getElementTypes(type as TupleTypeReference).map(typeToJsValue);
+        }
+        if (type.flags & TypeFlags.Object) {
+            const props = getPropertiesOfType(type);
+            const obj: any = {};
+            for (const prop of props) {
+                obj[unescapeLeadingUnderscores(prop.escapedName)] = typeToJsValue(getTypeOfSymbol(prop));
+            }
+            return obj;
+        }
+        throw new Error("Cannot convert type to JS value");
+    }
+
+    function resultToType(result: any): Type {
+        switch (typeof result) {
+            case "string":
+                return getStringLiteralType(result);
+            case "number":
+                return getNumberLiteralType(result);
+            case "boolean":
+                return result ? trueType : falseType;
+            case "undefined":
+                return undefinedType;
+            case "object":
+                if (result === null) return nullType;
+                if (Array.isArray(result)) {
+                    const elementTypes = result.map((v: any) => resultToType(v));
+                    const elementFlags = elementTypes.map(() => ElementFlags.Required);
+                    return createTupleType(elementTypes, elementFlags, /*readonly*/ true);
+                }
+                const members = createSymbolTable();
+                for (const key of Object.keys(result)) {
+                    const prop = createProperty(escapeLeadingUnderscores(key), resultToType(result[key]));
+                    members.set(prop.escapedName, prop);
+                }
+                return createAnonymousType(/*symbol*/ undefined, members, emptyArray, emptyArray, emptyArray);
+            default:
+                return unknownType;
+        }
+    }
+
+    function applyCustomIntrinsic(symbol: Symbol, type1: Type, type2: Type): Type {
+        // type1 = function body string, type2 = args tuple
+        if (!(type1.flags & TypeFlags.StringLiteral)) {
+            // Function string is not yet resolved (generic) - defer
+            return getDeferredIntrinsicType(symbol, [type1, type2]);
+        }
+
+        const funBody = (type1 as StringLiteralType).value;
+
+        // Extract args from tuple
+        if (!isTupleType(type2)) {
+            // Args is not a tuple (possibly generic) - defer
+            return getDeferredIntrinsicType(symbol, [type1, type2]);
+        }
+
+        const elementTypes = getElementTypes(type2 as TupleTypeReference);
+        let jsArgs: any[];
+        try {
+            jsArgs = elementTypes.map(typeToJsValue);
+        }
+        catch {
+            // Args contain generic/unresolvable types - defer
+            return getDeferredIntrinsicType(symbol, [type1, type2]);
+        }
+
+        // Check cache
+        const cacheKey = funBody + "\0" + JSON.stringify(jsArgs);
+        const cached = intrinsicResultCache.get(cacheKey);
+        if (cached) return cached;
+
+        // Execute
+        let resultType: Type;
+        try {
+            // eslint-disable-next-line no-new-func
+            const fn = new Function("return " + funBody)();
+            const result = fn(...jsArgs);
+            resultType = resultToType(result);
+        }
+        catch {
+            resultType = neverType;
+        }
+
+        intrinsicResultCache.set(cacheKey, resultType);
+        return resultType;
     }
 
     function applyStringMapping(symbol: Symbol, str: string) {
@@ -19142,13 +19269,13 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
     function applyTemplateStringMapping(symbol: Symbol, texts: readonly string[], types: readonly Type[]): [texts: readonly string[], types: readonly Type[]] {
         switch (intrinsicTypeKinds.get(symbol.escapedName as string)) {
             case IntrinsicTypeKind.Uppercase:
-                return [texts.map(t => t.toUpperCase()), types.map(t => getStringMappingType(symbol, t))];
+                return [texts.map(t => t.toUpperCase()), types.map(t => getIntrinsicMappingType(symbol, t))];
             case IntrinsicTypeKind.Lowercase:
-                return [texts.map(t => t.toLowerCase()), types.map(t => getStringMappingType(symbol, t))];
+                return [texts.map(t => t.toLowerCase()), types.map(t => getIntrinsicMappingType(symbol, t))];
             case IntrinsicTypeKind.Capitalize:
-                return [texts[0] === "" ? texts : [texts[0].charAt(0).toUpperCase() + texts[0].slice(1), ...texts.slice(1)], texts[0] === "" ? [getStringMappingType(symbol, types[0]), ...types.slice(1)] : types];
+                return [texts[0] === "" ? texts : [texts[0].charAt(0).toUpperCase() + texts[0].slice(1), ...texts.slice(1)], texts[0] === "" ? [getIntrinsicMappingType(symbol, types[0]), ...types.slice(1)] : types];
             case IntrinsicTypeKind.Uncapitalize:
-                return [texts[0] === "" ? texts : [texts[0].charAt(0).toLowerCase() + texts[0].slice(1), ...texts.slice(1)], texts[0] === "" ? [getStringMappingType(symbol, types[0]), ...types.slice(1)] : types];
+                return [texts[0] === "" ? texts : [texts[0].charAt(0).toLowerCase() + texts[0].slice(1), ...texts.slice(1)], texts[0] === "" ? [getIntrinsicMappingType(symbol, types[0]), ...types.slice(1)] : types];
         }
         return [texts, types];
     }
@@ -19159,6 +19286,22 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
         if (!result) {
             stringMappingTypes.set(id, result = createStringMappingType(symbol, type));
         }
+        return result;
+    }
+
+    function getDeferredIntrinsicType(symbol: Symbol, types: [Type] | [Type, Type]): Type {
+        const id = `${getSymbolId(symbol)},${types.map(getTypeId).join(",")}`;
+        let result = deferredIntrinsicTypes.get(id);
+        if (!result) {
+            deferredIntrinsicTypes.set(id, result = createDeferredIntrinsicType(symbol, types));
+        }
+        return result;
+    }
+
+    function createDeferredIntrinsicType(symbol: Symbol, types: [Type] | [Type, Type]) {
+        const result = createType(TypeFlags.DeferredIntrinsic) as DeferredIntrinsicType;
+        result.symbol = symbol;
+        result.types = types;
         return result;
     }
 
@@ -19766,7 +19909,7 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
     }
 
     function isDeferredType(type: Type, checkTuples: boolean) {
-        return isGenericType(type) || checkTuples && isTupleType(type) && some(getElementTypes(type), isGenericType);
+        return isGenericType(type) || !!(type.flags & TypeFlags.DeferredIntrinsic) || checkTuples && isTupleType(type) && some(getElementTypes(type), isGenericType);
     }
 
     function getConditionalType(root: ConditionalRoot, mapper: TypeMapper | undefined, forConstraint: boolean, aliasSymbol?: Symbol, aliasTypeArguments?: readonly Type[]): Type {
@@ -21093,7 +21236,14 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
             return getTemplateLiteralType((type as TemplateLiteralType).texts, instantiateTypes((type as TemplateLiteralType).types, mapper));
         }
         if (flags & TypeFlags.StringMapping) {
-            return getStringMappingType((type as StringMappingType).symbol, instantiateType((type as StringMappingType).type, mapper));
+            return getIntrinsicMappingType((type as StringMappingType).symbol, instantiateType((type as StringMappingType).type, mapper));
+        }
+        if (flags & TypeFlags.DeferredIntrinsic) {
+            const calculation = type as DeferredIntrinsicType;
+            if (calculation.types.length === 1) {
+                return getIntrinsicMappingType(calculation.symbol, instantiateType(calculation.types[0], mapper));
+            }
+            return getIntrinsicMappingType2(calculation.symbol, instantiateType(calculation.types[0], mapper), instantiateType(calculation.types[1], mapper));
         }
         if (flags & TypeFlags.IndexedAccess) {
             const newAliasSymbol = aliasSymbol || type.aliasSymbol;
@@ -23943,6 +24093,27 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
                     }
                 }
             }
+            else if (sourceFlags & TypeFlags.DeferredIntrinsic) {
+                const s = source as DeferredIntrinsicType;
+                if (targetFlags & TypeFlags.DeferredIntrinsic && s.symbol === (target as DeferredIntrinsicType).symbol) {
+                    const t = target as DeferredIntrinsicType;
+                    if (result = isRelatedTo(s.types[0], t.types[0], RecursionFlags.Both, reportErrors)) {
+                        resetErrorInfo(saveErrorInfo);
+                        return result;
+                    }
+                    if (s.types.length === 2 && t.types.length === 2 && (result = isRelatedTo(s.types[1], t.types[1], RecursionFlags.Both, reportErrors))) {
+                        resetErrorInfo(saveErrorInfo);
+                        return result;
+                    }
+                }
+                else {
+                    const constraint = getBaseConstraintOfType(source);
+                    if (constraint && (result = isRelatedTo(constraint, target, RecursionFlags.Source, reportErrors))) {
+                        resetErrorInfo(saveErrorInfo);
+                        return result;
+                    }
+                }
+            }
             else if (sourceFlags & TypeFlags.StringMapping) {
                 if (targetFlags & TypeFlags.StringMapping) {
                     if ((source as StringMappingType).symbol !== (target as StringMappingType).symbol) {
@@ -26646,7 +26817,7 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
                 mappingStack.unshift(target.symbol);
                 target = (target as StringMappingType).type;
             }
-            const mappedSource = reduceLeft(mappingStack, (memo, value) => getStringMappingType(value, memo), source);
+            const mappedSource = reduceLeft(mappingStack, (memo, value) => getIntrinsicMappingType(value, memo), source);
             return mappedSource === source && isMemberOfStringMapping(source, target);
         }
         return false;
@@ -26960,6 +27131,16 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
             else if (source.flags & TypeFlags.StringMapping && target.flags & TypeFlags.StringMapping) {
                 if ((source as StringMappingType).symbol === (target as StringMappingType).symbol) {
                     inferFromTypes((source as StringMappingType).type, (target as StringMappingType).type);
+                }
+            }
+            else if (source.flags & TypeFlags.DeferredIntrinsic && target.flags & TypeFlags.DeferredIntrinsic) {
+                const sourceDeferred = source as DeferredIntrinsicType;
+                const targetDeferred = target as DeferredIntrinsicType;
+                if (sourceDeferred.symbol === targetDeferred.symbol) {
+                    inferFromTypes(sourceDeferred.types[0], targetDeferred.types[0]);
+                    if (sourceDeferred.types.length === 2 && targetDeferred.types.length === 2) {
+                        inferFromTypes(sourceDeferred.types[1], targetDeferred.types[1]);
+                    }
                 }
             }
             else if (source.flags & TypeFlags.Substitution) {
@@ -27558,7 +27739,7 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
 
     function hasPrimitiveConstraint(type: TypeParameter): boolean {
         const constraint = getConstraintOfTypeParameter(type);
-        return !!constraint && maybeTypeOfKind(constraint.flags & TypeFlags.Conditional ? getDefaultConstraintOfConditionalType(constraint as ConditionalType) : constraint, TypeFlags.Primitive | TypeFlags.Index | TypeFlags.TemplateLiteral | TypeFlags.StringMapping);
+        return !!constraint && maybeTypeOfKind(constraint.flags & TypeFlags.Conditional ? getDefaultConstraintOfConditionalType(constraint as ConditionalType) : constraint, TypeFlags.Primitive | TypeFlags.Index | TypeFlags.TemplateLiteral | TypeFlags.StringMapping | TypeFlags.DeferredIntrinsic);
     }
 
     function isObjectLiteralType(type: Type) {
@@ -47871,7 +48052,7 @@ export function createTypeChecker(host: TypeCheckerHost): TypeChecker {
         if (node.type.kind === SyntaxKind.IntrinsicKeyword) {
             const typeParameterCount = length(node.typeParameters);
             const valid = typeParameterCount === 0 ? node.name.escapedText === "BuiltinIteratorReturn" :
-                typeParameterCount === 1 && intrinsicTypeKinds.has(node.name.escapedText as string);
+                intrinsicTypeKinds.has(node.name.escapedText as string);
             if (!valid) {
                 error(node.type, Diagnostics.The_intrinsic_keyword_can_only_be_used_to_declare_compiler_provided_intrinsic_types);
             }

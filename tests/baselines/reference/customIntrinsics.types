@@ -1,0 +1,466 @@
+//// [tests/cases/compiler/customIntrinsics.ts] ////
+
+=== customIntrinsics.ts ===
+// Direct Intrinsic pass-through (1-arg = identity)
+type DirectTest = Intrinsic<"hello">;
+>DirectTest : "hello"
+>           : ^^^^^^^
+
+// --- Basic arithmetic ---
+
+const mul = `(a, b) => a * b`;
+>mul : "(a, b) => a * b"
+>    : ^^^^^^^^^^^^^^^^^
+>`(a, b) => a * b` : "(a, b) => a * b"
+>                  : ^^^^^^^^^^^^^^^^^
+
+type MulTest = Intrinsic<typeof mul, [3, 4]>;
+>MulTest : 12
+>        : ^^
+>mul : "(a, b) => a * b"
+>    : ^^^^^^^^^^^^^^^^^
+
+const sub = `(a, b) => a - b`;
+>sub : "(a, b) => a - b"
+>    : ^^^^^^^^^^^^^^^^^
+>`(a, b) => a - b` : "(a, b) => a - b"
+>                  : ^^^^^^^^^^^^^^^^^
+
+type SubTest = Intrinsic<typeof sub, [10, 3]>;
+>SubTest : 7
+>        : ^
+>sub : "(a, b) => a - b"
+>    : ^^^^^^^^^^^^^^^^^
+
+// Comparison
+const gt = `(a, b) => a > b`;
+>gt : "(a, b) => a > b"
+>   : ^^^^^^^^^^^^^^^^^
+>`(a, b) => a > b` : "(a, b) => a > b"
+>                  : ^^^^^^^^^^^^^^^^^
+
+type GtTrue = Intrinsic<typeof gt, [5, 3]>;
+>GtTrue : true
+>       : ^^^^
+>gt : "(a, b) => a > b"
+>   : ^^^^^^^^^^^^^^^^^
+
+type GtFalse = Intrinsic<typeof gt, [1, 3]>;
+>GtFalse : false
+>        : ^^^^^
+>gt : "(a, b) => a > b"
+>   : ^^^^^^^^^^^^^^^^^
+
+// Unary
+const neg = `(n) => -n`;
+>neg : "(n) => -n"
+>    : ^^^^^^^^^^^
+>`(n) => -n` : "(n) => -n"
+>            : ^^^^^^^^^^^
+
+type NegTest = Intrinsic<typeof neg, [42]>;
+>NegTest : -42
+>        : ^^^
+>neg : "(n) => -n"
+>    : ^^^^^^^^^^^
+
+// String operations
+const upper = `(s) => s.toUpperCase()`;
+>upper : "(s) => s.toUpperCase()"
+>      : ^^^^^^^^^^^^^^^^^^^^^^^^
+>`(s) => s.toUpperCase()` : "(s) => s.toUpperCase()"
+>                         : ^^^^^^^^^^^^^^^^^^^^^^^^
+
+type UpperTest = Intrinsic<typeof upper, ["hello"]>;
+>UpperTest : "HELLO"
+>          : ^^^^^^^
+>upper : "(s) => s.toUpperCase()"
+>      : ^^^^^^^^^^^^^^^^^^^^^^^^
+
+// Math
+const sqrt = `(n) => Math.sqrt(n)`;
+>sqrt : "(n) => Math.sqrt(n)"
+>     : ^^^^^^^^^^^^^^^^^^^^^
+>`(n) => Math.sqrt(n)` : "(n) => Math.sqrt(n)"
+>                      : ^^^^^^^^^^^^^^^^^^^^^
+
+type SqrtTest = Intrinsic<typeof sqrt, [16]>;
+>SqrtTest : 4
+>         : ^
+>sqrt : "(n) => Math.sqrt(n)"
+>     : ^^^^^^^^^^^^^^^^^^^^^
+
+const pow = `(a, b) => Math.pow(a, b)`;
+>pow : "(a, b) => Math.pow(a, b)"
+>    : ^^^^^^^^^^^^^^^^^^^^^^^^^^
+>`(a, b) => Math.pow(a, b)` : "(a, b) => Math.pow(a, b)"
+>                           : ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+type PowTest = Intrinsic<typeof pow, [2, 10]>;
+>PowTest : 1024
+>        : ^^^^
+>pow : "(a, b) => Math.pow(a, b)"
+>    : ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+// No args
+const pi = `() => Math.PI`;
+>pi : "() => Math.PI"
+>   : ^^^^^^^^^^^^^^^
+>`() => Math.PI` : "() => Math.PI"
+>                : ^^^^^^^^^^^^^^^
+
+type PiTest = Intrinsic<typeof pi, []>;
+>PiTest : 3.141592653589793
+>       : ^^^^^^^^^^^^^^^^^
+>pi : "() => Math.PI"
+>   : ^^^^^^^^^^^^^^^
+
+// Error case - should be never
+const throws = `() => { throw new Error("boom") }`;
+>throws : "() => { throw new Error(\"boom\") }"
+>       : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+>`() => { throw new Error("boom") }` : "() => { throw new Error(\"boom\") }"
+>                                    : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+type ThrowsTest = Intrinsic<typeof throws, []>;
+>ThrowsTest : never
+>           : ^^^^^
+>throws : "() => { throw new Error(\"boom\") }"
+>       : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+// --- Generic type utilities ---
+
+type MyAdd<A extends number, B extends number> = Intrinsic<"(a, b) => a + b", [A, B]>;
+>MyAdd : Intrinsic<"(a, b) => a + b", [A, B]>
+>      : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+type MySub<A extends number, B extends number> = Intrinsic<"(a, b) => a - b", [A, B]>;
+>MySub : Intrinsic<"(a, b) => a - b", [A, B]>
+>      : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+type MyMul<A extends number, B extends number> = Intrinsic<"(a, b) => a * b", [A, B]>;
+>MyMul : Intrinsic<"(a, b) => a * b", [A, B]>
+>      : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+type MyDiv<A extends number, B extends number> = Intrinsic<"(a, b) => a / b", [A, B]>;
+>MyDiv : Intrinsic<"(a, b) => a / b", [A, B]>
+>      : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+type MyMod<A extends number, B extends number> = Intrinsic<"(a, b) => a % b", [A, B]>;
+>MyMod : Intrinsic<"(a, b) => a % b", [A, B]>
+>      : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+type MyNegate<N extends number> = Intrinsic<"(n) => -n", [N]>;
+>MyNegate : Intrinsic<"(n) => -n", [N]>
+>         : ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+type MyAbs<N extends number> = Intrinsic<"(n) => Math.abs(n)", [N]>;
+>MyAbs : Intrinsic<"(n) => Math.abs(n)", [N]>
+>      : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+// Use them with concrete types
+type T1 = MyAdd<10, 20>;
+>T1 : 30
+>   : ^^
+
+type T2 = MySub<100, 42>;
+>T2 : 58
+>   : ^^
+
+type T3 = MyMul<6, 7>;
+>T3 : 42
+>   : ^^
+
+type T4 = MyDiv<100, 4>;
+>T4 : 25
+>   : ^^
+
+type T5 = MyMod<17, 5>;
+>T5 : 2
+>   : ^
+
+type T6 = MyNegate<99>;
+>T6 : -99
+>   : ^^^
+
+type T7 = MyAbs<-50>;
+>T7 : 50
+>   : ^^
+>-50 : -50
+>    : ^^^
+>50 : 50
+>   : ^^
+
+// Chained generics: (10 + 20) * 3
+type T8 = MyMul<MyAdd<10, 20>, 3>;
+>T8 : 90
+>   : ^^
+
+// Deeply nested: ((2 + 3) * 4) - 1
+type T9 = MySub<MyMul<MyAdd<2, 3>, 4>, 1>;
+>T9 : 19
+>   : ^^
+
+// Generic comparison
+type IsPositive<N extends number> = Intrinsic<"(n) => n > 0", [N]>;
+>IsPositive : Intrinsic<"(n) => n > 0", [N]>
+>           : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+type T10 = IsPositive<5>;
+>T10 : true
+>    : ^^^^
+
+type T11 = IsPositive<-3>;
+>T11 : false
+>    : ^^^^^
+>-3 : -3
+>   : ^^
+>3 : 3
+>  : ^
+
+type T12 = IsPositive<0>;
+>T12 : false
+>    : ^^^^^
+
+// Generic string manipulation
+type ToUpper<S extends string> = Intrinsic<"(s) => s.toUpperCase()", [S]>;
+>ToUpper : Intrinsic<"(s) => s.toUpperCase()", [S]>
+>        : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+type ToLower<S extends string> = Intrinsic<"(s) => s.toLowerCase()", [S]>;
+>ToLower : Intrinsic<"(s) => s.toLowerCase()", [S]>
+>        : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+type StrLen<S extends string> = Intrinsic<"(s) => s.length", [S]>;
+>StrLen : Intrinsic<"(s) => s.length", [S]>
+>       : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+type T13 = ToUpper<"hello world">;
+>T13 : "HELLO WORLD"
+>    : ^^^^^^^^^^^^^
+
+type T14 = ToLower<"SCREAMING">;
+>T14 : "screaming"
+>    : ^^^^^^^^^^^
+
+type T15 = StrLen<"twelve chars">;
+>T15 : 12
+>    : ^^
+
+// Conditional via ternary
+type Clamp<N extends number, Lo extends number, Hi extends number> =
+>Clamp : Intrinsic<"(n, lo, hi) => Math.min(Math.max(n, lo), hi)", [N, Lo, Hi]>
+>      : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+    Intrinsic<"(n, lo, hi) => Math.min(Math.max(n, lo), hi)", [N, Lo, Hi]>;
+type T16 = Clamp<-5, 0, 100>;
+>T16 : 0
+>    : ^
+>-5 : -5
+>   : ^^
+>5 : 5
+>  : ^
+
+type T17 = Clamp<50, 0, 100>;
+>T17 : 50
+>    : ^^
+
+type T18 = Clamp<999, 0, 100>;
+>T18 : 100
+>    : ^^^
+
+// Generic used in a conditional context
+type IsEven<N extends number> = Intrinsic<"(n) => n % 2 === 0", [N]>;
+>IsEven : Intrinsic<"(n) => n % 2 === 0", [N]>
+>       : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+type FilterEven<N extends number> = N extends number ? (IsEven<N> extends true ? N : never) : never;
+>FilterEven : FilterEven<N>
+>           : ^^^^^^^^^^^^^
+>true : true
+>     : ^^^^
+
+type T19 = FilterEven<2>;
+>T19 : 2
+>    : ^
+
+type T20 = FilterEven<3>;
+>T20 : never
+>    : ^^^^^
+
+type T21 = FilterEven<4 | 7>;
+>T21 : 4
+>    : ^
+
+// --- Object literal return types ---
+
+// Simple object
+const makeObj = `(name, age) => ({ name, age })`;
+>makeObj : "(name, age) => ({ name, age })"
+>        : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+>`(name, age) => ({ name, age })` : "(name, age) => ({ name, age })"
+>                                 : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+type ObjTest = Intrinsic<typeof makeObj, ["Alice", 30]>;
+>ObjTest : { name: "Alice"; age: 30; }
+>        : ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+>makeObj : "(name, age) => ({ name, age })"
+>        : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+// Nested object
+const nested = `() => ({ a: 1, b: { c: "hello", d: true } })`;
+>nested : "() => ({ a: 1, b: { c: \"hello\", d: true } })"
+>       : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+>`() => ({ a: 1, b: { c: "hello", d: true } })` : "() => ({ a: 1, b: { c: \"hello\", d: true } })"
+>                                               : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+type NestedTest = Intrinsic<typeof nested, []>;
+>NestedTest : { a: 1; b: { c: "hello"; d: true; }; }
+>           : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+>nested : "() => ({ a: 1, b: { c: \"hello\", d: true } })"
+>       : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+// Array/tuple return
+const range = `(n) => Array.from({length: n}, (_, i) => i)`;
+>range : "(n) => Array.from({length: n}, (_, i) => i)"
+>      : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+>`(n) => Array.from({length: n}, (_, i) => i)` : "(n) => Array.from({length: n}, (_, i) => i)"
+>                                              : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+type RangeTest = Intrinsic<typeof range, [5]>;
+>RangeTest : readonly [0, 1, 2, 3, 4]
+>          : ^^^^^^^^^^^^^^^^^^^^^^^^
+>range : "(n) => Array.from({length: n}, (_, i) => i)"
+>      : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+// Object with computed keys
+const makeRecord = `(key, value) => ({ [key]: value })`;
+>makeRecord : "(key, value) => ({ [key]: value })"
+>           : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+>`(key, value) => ({ [key]: value })` : "(key, value) => ({ [key]: value })"
+>                                     : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+type RecordTest = Intrinsic<typeof makeRecord, ["status", "active"]>;
+>RecordTest : { status: "active"; }
+>           : ^^^^^^^^^^^^^^^^^^^^^
+>makeRecord : "(key, value) => ({ [key]: value })"
+>           : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+// String key transformation (snake_case to camelCase)
+const snakeToCamel = `(s) => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase())`;
+>snakeToCamel : "(s) => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase())"
+>             : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+>`(s) => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase())` : "(s) => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase())"
+>                                                           : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+type CamelCase<S extends string> = Intrinsic<typeof snakeToCamel, [S]>;
+>CamelCase : Intrinsic<"(s) => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase())", [S]>
+>          : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+>snakeToCamel : "(s) => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase())"
+>             : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+type CamelTest1 = CamelCase<"user_first_name">;
+>CamelTest1 : "userFirstName"
+>           : ^^^^^^^^^^^^^^^
+
+type CamelTest2 = CamelCase<"get_all_items_by_id">;
+>CamelTest2 : "getAllItemsById"
+>           : ^^^^^^^^^^^^^^^^^
+
+// Direct generic test (not through conditional)
+type IsEvenDirect3 = IsEven<3>;
+>IsEvenDirect3 : false
+>              : ^^^^^
+
+type IsEvenDirect4 = IsEven<4>;
+>IsEvenDirect4 : true
+>              : ^^^^
+
+// --- Object argument support ---
+
+// Pass object as argument, transform keys
+const transformKeys = `(obj) => {
+>transformKeys : "(obj) => {\n    const result = {};\n    for (const key of Object.keys(obj)) {\n        result[key.replace(/_([a-z])/g, (_, c) => c.toUpperCase())] = obj[key];\n    }\n    return result;\n}"
+>              : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+>`(obj) => {    const result = {};    for (const key of Object.keys(obj)) {        result[key.replace(/_([a-z])/g, (_, c) => c.toUpperCase())] = obj[key];    }    return result;}` : "(obj) => {\n    const result = {};\n    for (const key of Object.keys(obj)) {\n        result[key.replace(/_([a-z])/g, (_, c) => c.toUpperCase())] = obj[key];\n    }\n    return result;\n}"
+>                                                                                                                                                                                   : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+    const result = {};
+    for (const key of Object.keys(obj)) {
+        result[key.replace(/_([a-z])/g, (_, c) => c.toUpperCase())] = obj[key];
+    }
+    return result;
+}`;
+type TransformTest = Intrinsic<typeof transformKeys, [{ user_name: "Alice", account_id: 42 }]>;
+>TransformTest : { userName: "Alice"; accountId: 42; }
+>              : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+>transformKeys : "(obj) => {\n    const result = {};\n    for (const key of Object.keys(obj)) {\n        result[key.replace(/_([a-z])/g, (_, c) => c.toUpperCase())] = obj[key];\n    }\n    return result;\n}"
+>              : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+>user_name : "Alice"
+>          : ^^^^^^^
+>account_id : 42
+>           : ^^
+
+type TransformName = TransformTest["userName"];
+>TransformName : "Alice"
+>              : ^^^^^^^
+
+type TransformId = TransformTest["accountId"];
+>TransformId : 42
+>            : ^^
+
+// --- snake_case to camelCase on all object keys ---
+
+type CamelCaseKeys<T extends Record<string, any>> = Intrinsic<typeof transformKeys, [T]>;
+>CamelCaseKeys : Intrinsic<"(obj) => {\n    const result = {};\n    for (const key of Object.keys(obj)) {\n        result[key.replace(/_([a-z])/g, (_, c) => c.toUpperCase())] = obj[key];\n    }\n    return result;\n}", [T]>
+>              : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+>transformKeys : "(obj) => {\n    const result = {};\n    for (const key of Object.keys(obj)) {\n        result[key.replace(/_([a-z])/g, (_, c) => c.toUpperCase())] = obj[key];\n    }\n    return result;\n}"
+>              : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+type CamelResponse = CamelCaseKeys<{
+>CamelResponse : { userId: 1; firstName: "John"; lastName: "Doe"; isActive: true; createdAt: "2024-01-01"; }
+>              : ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+    user_id: 1,
+>user_id : 1
+>        : ^
+
+    first_name: "John",
+>first_name : "John"
+>           : ^^^^^^
+
+    last_name: "Doe",
+>last_name : "Doe"
+>          : ^^^^^
+
+    is_active: true,
+>is_active : true
+>          : ^^^^
+>true : true
+>     : ^^^^
+
+    created_at: "2024-01-01",
+>created_at : "2024-01-01"
+>           : ^^^^^^^^^^^^
+
+}>;
+type UserId = CamelResponse["userId"];
+>UserId : 1
+>       : ^
+
+type FirstName = CamelResponse["firstName"];
+>FirstName : "John"
+>          : ^^^^^^
+
+type LastName = CamelResponse["lastName"];
+>LastName : "Doe"
+>         : ^^^^^
+
+type IsActive = CamelResponse["isActive"];
+>IsActive : true
+>         : ^^^^
+
+type CreatedAt = CamelResponse["createdAt"];
+>CreatedAt : "2024-01-01"
+>          : ^^^^^^^^^^^^
+
